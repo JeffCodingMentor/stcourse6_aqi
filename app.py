@@ -58,7 +58,21 @@ def fetch_aqi():
         "format": "json",
     }
     resp = requests.get(API_URL, params=params, timeout=30, verify=False)
-    resp.raise_for_status()
+    
+    if resp.status_code != 200:
+        err_msg = ""
+        try:
+            content_decoded = resp.content.decode("utf-8", errors="ignore")
+            if "每日呼叫" in content_decoded and "5000" in content_decoded:
+                err_msg = "環境部 API 每日呼叫次數已達上限 (5000次)。請稍後再試，或使用本機快取資料。"
+            elif "API KEY 不存在" in content_decoded:
+                err_msg = "API KEY 無效或已過期。"
+            else:
+                err_msg = f"API 伺服器錯誤 (HTTP {resp.status_code}): {content_decoded[:100]}"
+        except Exception:
+            err_msg = f"HTTP 錯誤碼: {resp.status_code}"
+        raise RuntimeError(err_msg)
+        
     records = resp.json()
 
     tz_utc_8 = timezone(timedelta(hours=8))
@@ -142,10 +156,13 @@ if active_tab == "🗺️ 台灣即時 AQI 地圖":
         st.markdown("### 資料更新")
         if st.button("重新擷取最新 AQI 資料", use_container_width=True):
             with st.spinner("正在下載最新資料..."):
-                path = fetch_aqi()
-                st.session_state.csv_path = path
-                st.cache_data.clear()
-                st.rerun()
+                try:
+                    path = fetch_aqi()
+                    st.session_state.csv_path = path
+                    st.cache_data.clear()
+                    st.rerun()
+                except Exception as e:
+                    st.error(f"更新失敗: {e}")
 
         if st.session_state.csv_path:
             st.caption(f"最後更新: {os.path.basename(st.session_state.csv_path)}")
