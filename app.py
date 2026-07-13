@@ -125,6 +125,9 @@ def show_chat_page():
             st.markdown(text)
 
     st.info("📎 參考網站\n\nhttps://airtw.moenv.gov.tw/CHT/EnvMonitoring/Central/CentralMonitoring.aspx")
+    st.error(
+        "使用示範API_KEY有可能會出現「更新失敗: 環境部 API 每日呼叫次數已達上限 (5000次)。請稍後再試，或使用本機快取資料。」錯誤。若要正式使用，需自行申請API_KEY。"
+    )
 
 
 if "csv_path" not in st.session_state:
