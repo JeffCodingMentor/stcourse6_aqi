@@ -1,7 +1,7 @@
 import os
 import glob
 import warnings
-from datetime import datetime
+from datetime import datetime, timezone, timedelta
 
 import pandas as pd
 import streamlit as st
@@ -61,7 +61,8 @@ def fetch_aqi():
     resp.raise_for_status()
     records = resp.json()
 
-    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    tz_utc_8 = timezone(timedelta(hours=8))
+    timestamp = datetime.now(tz_utc_8).strftime("%Y%m%d_%H%M%S")
     path = os.path.join(os.path.dirname(__file__) or ".", f"aqi_{timestamp}.csv")
 
     if records and isinstance(records, list):
