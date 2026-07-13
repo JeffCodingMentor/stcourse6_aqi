@@ -1,0 +1,9 @@
+# 忽略本機 API 產生的 AQI 暫存資料
+aqi_*.csv
+aqi_*.json
+
+# 忽略虛擬環境與快取
+.venv/
+__pycache__/
+.pytest_cache/
+.streamlit/config.toml
