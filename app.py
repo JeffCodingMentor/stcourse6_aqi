@@ -131,14 +131,18 @@ def show_chat_page():
 
 
 if "csv_path" not in st.session_state:
-    st.session_state.csv_path = latest_csv()
-
-if not st.session_state.csv_path or not os.path.exists(st.session_state.csv_path):
-    with st.spinner("正在下載初始 AQI 資料..."):
+    # 預設先嘗試抓取最新即時資料
+    with st.spinner("正在下載即時 AQI 資料..."):
         try:
             st.session_state.csv_path = fetch_aqi()
         except Exception as e:
-            st.error(f"下載初始資料失敗：{e}")
+            # 抓取失敗時，尋找本機可用的備份 CSV
+            fallback = latest_csv()
+            if fallback:
+                st.session_state.csv_path = fallback
+                st.session_state.fallback_warning = f"無法取得即時 API 資料 ({e})，已啟用本機備份資料。"
+            else:
+                st.error(f"下載初始資料失敗且無本機備份：{e}")
 
 
 # 1. 頂部導覽列
@@ -155,6 +159,9 @@ st.divider()
 if active_tab == "🗺️ 台灣即時 AQI 地圖":
     st.title("台灣空氣品質指標 (AQI) 即時地圖")
 
+    if "fallback_warning" in st.session_state:
+        st.warning(st.session_state.fallback_warning)
+
     with st.sidebar:
         st.markdown("### 資料更新")
         if st.button("重新擷取最新 AQI 資料", use_container_width=True):
@@ -162,6 +169,8 @@ if active_tab == "🗺️ 台灣即時 AQI 地圖":
                 try:
                     path = fetch_aqi()
                     st.session_state.csv_path = path
+                    if "fallback_warning" in st.session_state:
+                        del st.session_state.fallback_warning
                     st.cache_data.clear()
                     st.rerun()
                 except Exception as e:
